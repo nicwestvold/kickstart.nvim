@@ -859,6 +859,7 @@ do
   local ensure_installed = vim.tbl_keys(servers or {})
   vim.list_extend(ensure_installed, {
     -- You can add other tools here that you want Mason to install
+    'oxfmt',
   })
 
   require('mason-tool-installer').setup { ensure_installed = ensure_installed }
@@ -876,6 +877,16 @@ end
 do
   -- [[ Formatting ]]
   vim.pack.add { gh 'stevearc/conform.nvim' }
+
+  -- The project's own formatter wins, so other repos don't get formatting noise.
+  -- `oxfmt_default` (Mason's copy, default settings) covers files with no config.
+  local function js_formatter(bufnr)
+    local conform = require 'conform'
+    if conform.get_formatter_info('oxfmt', bufnr).available then return { 'oxfmt' } end
+    if conform.get_formatter_info('prettier', bufnr).available then return { 'prettier' } end
+    return { 'oxfmt_default' }
+  end
+
   require('conform').setup {
     notify_on_error = false,
     -- Format every filetype on save. Upstream uses an allowlist instead.
@@ -883,19 +894,25 @@ do
     default_format_opts = {
       lsp_format = 'fallback', -- Use external formatters if configured below, otherwise use LSP formatting. Set to `false` to disable LSP formatting entirely.
     },
+    formatters = {
+      -- Only when the project has an oxfmt or prettier config
+      oxfmt = { require_cwd = true },
+      prettier = { require_cwd = true },
+      oxfmt_default = { inherit = 'oxfmt' },
+    },
     formatters_by_ft = {
-      javascript = { 'prettier' },
-      typescript = { 'prettier' },
-      javascriptreact = { 'prettier' },
-      typescriptreact = { 'prettier' },
-      svelte = { 'prettier' },
-      css = { 'prettier' },
-      html = { 'prettier' },
-      json = { 'prettier' },
-      yaml = { 'prettier' },
-      markdown = { 'prettier' },
-      graphql = { 'prettier' },
-      liquid = { 'prettier' },
+      javascript = js_formatter,
+      typescript = js_formatter,
+      javascriptreact = js_formatter,
+      typescriptreact = js_formatter,
+      svelte = js_formatter,
+      css = js_formatter,
+      scss = js_formatter,
+      html = js_formatter,
+      json = js_formatter,
+      yaml = js_formatter,
+      markdown = js_formatter,
+      graphql = js_formatter,
       lua = { 'stylua' },
       python = { 'isort', 'black' },
     },
