@@ -1009,7 +1009,6 @@ do
     'query',
     'rust',
     'ssh_config',
-    'tmux',
     'toml',
     'tsx',
     'typescript',
