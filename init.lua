@@ -272,10 +272,10 @@ do
   --  excellent blog post from the creator of vim.pack and mini.nvim:
   --  https://echasnovski.com/blog/2026-03-13-a-guide-to-vim-pack
   --
-  --  To inspect plugin state and pending updates, run
+  --  To inspect plugin state and pending updates, run `:PackStatus` or
   --    :lua vim.pack.update(nil, { offline = true })
   --
-  --  To update plugins, run
+  --  To update plugins, run `:PackUpdate` or
   --    :lua vim.pack.update()
   --
   --
@@ -323,6 +323,21 @@ do
       end
     end,
   })
+
+  -- Short commands for managing plugins
+  --  :PackStatus  show installed plugins and pending updates, without downloading
+  --  :PackUpdate  update plugins (`:write` to apply, `:quit` to cancel)
+  --  :PackClean   delete plugins that are installed but no longer added in the config
+  vim.api.nvim_create_user_command('PackStatus', function() vim.pack.update(nil, { offline = true }) end, { desc = 'Show plugin status' })
+  vim.api.nvim_create_user_command('PackUpdate', function() vim.pack.update() end, { desc = 'Update plugins' })
+  vim.api.nvim_create_user_command('PackClean', function()
+    local unused = vim.iter(vim.pack.get()):filter(function(p) return not p.active end):map(function(p) return p.spec.name end):totable()
+    if #unused == 0 then
+      vim.notify('No unused plugins', vim.log.levels.INFO)
+      return
+    end
+    if vim.fn.confirm('Delete unused plugins?\n' .. table.concat(unused, '\n'), '&Yes\n&No', 2) == 1 then vim.pack.del(unused) end
+  end, { desc = 'Delete unused plugins' })
 end
 
 --- Because most plugins are hosted on GitHub, you can use the helper
